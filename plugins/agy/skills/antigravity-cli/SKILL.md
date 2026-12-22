@@ -44,20 +44,26 @@ checked and get refused.
 
 | Alias | Model | Levels (bare alias = default) |
 |---|---|---|
-| `flash` | Gemini 3.8 Flash | `flash-low`, `flash-medium`, `flash-high` (flash = High) |
-| `argon` | Gemini 4 Argon | `argon-low`, `argon-medium`, `argon-high` (argon = Medium) |
+| `neon` | Gemini Neon | `neon-low`, `neon-medium`, `neon-high`, `neon-xhigh` (neon = Medium) |
+| `carbon` | Gemini Carbon | `carbon-low`, `carbon-medium`, `carbon-high` (carbon = Medium) |
+| `helium` | Gemini Helium | `helium-low`, `helium-medium`, `helium-high`, `helium-xhigh` (helium = High) |
+| `hydrogen` | Gemini Hydrogen | `hydrogen-low`, `hydrogen-medium`, `hydrogen-high`, `hydrogen-xhigh` (hydrogen = Medium) |
 | `opus` | Claude Opus 5.5 | `opus-low`, `opus-medium`, `opus-high` (opus = Medium) |
 | `sonnet` | Claude Sonnet 5.5 | `sonnet-low`, `sonnet-medium`, `sonnet-high` (sonnet = Medium) |
-| `gpt-oss` | GPT-OSS 120B | Medium only |
 
-`--effort low|medium|high` (alias `--thinking`) sets the level of a bare
-alias: `--model opus --effort high` = `--model opus-high`. Display names
-("Claude Opus 5.5 (High)") and ids (`claude-opus-5-5-high`) also work, and
+`--effort low|medium|high|xhigh` (alias `--thinking`) sets the level of a
+bare alias: `--model neon --effort high` = `--model neon-high`. Display
+names ("Gemini Neon (High)") and ids (`gemini-4-neon-high`) also work, and
 unknown names go to agy unchanged. No `--model` means the user's agy
-default. Rough guide: flash for fast, cheap work; sonnet for everyday
-coding; opus or argon (high) for hard reasoning, tricky bugs and research;
-gpt-oss for an independent perspective. Gemini, Claude/GPT and Argon draw
-on separate quotas (`agy-run usage`); honour a model the user names.
+default. Rough guide: helium or hydrogen for fast, well-defined work and
+parallel agents; sonnet for everyday coding; neon, carbon or opus (high)
+for hard reasoning, tricky bugs and research; `xhigh` only when a task needs
+maximum depth. `gemini-pro-orchestrator` (Carbon plans) and
+`gemini-pro-orchestrator-neon` (Neon plans) hand execution to a faster
+model; they take no `--effort`. `flash` (Gemini 3.8 Flash) and
+`argon` (Gemini 4 Argon) only work on Gemini Enterprise accounts. Gemini and
+Claude models draw on separate quotas (`agy-run usage`); honour a model the
+user names.
 
 ## Spinning up several agy agents
 
@@ -71,7 +77,7 @@ AGY_EOF
 ```
 
 ```bash
-agy-run start --model flash --cd /path/b --stdin <<'AGY_EOF'
+agy-run start --model helium --cd /path/b --stdin <<'AGY_EOF'
 …task B…
 AGY_EOF
 ```

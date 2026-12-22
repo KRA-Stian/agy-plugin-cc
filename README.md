@@ -70,31 +70,38 @@ permission-bypass flags.
 | `/agy:status` · `/agy:result [job]` · `/agy:cancel <job>` | Manage jobs. |
 | `/agy:models` · `/agy:usage` · `/agy:setup` · `/agy:help` | Model list, quota, health check, help. |
 
-Common options: `--model`, `--effort low|medium|high`, `--resume <conversation>`
+Common options: `--model`, `--effort low|medium|high|xhigh`, `--resume <conversation>`
 for follow-ups, `--cd <dir>` for the workspace, and `--background`.
 
 You can also just ask:
 
 - *"Have agy fix the failing test in parser.py with opus-high, then run the tests."*
-- *"Spin up three agy agents in parallel on flash: one per module, each adding docstrings."*
+- *"Spin up three agy agents in parallel on helium: one per module, each adding docstrings."*
 - *"Get a second opinion from Gemini on this migration plan."*
 
 ### Models and thinking levels
 
 | Alias | Model | Thinking levels |
 |---|---|---|
-| `flash` | Gemini 3.8 Flash | `flash-low`, `flash-medium`, `flash-high` (`flash` = High) |
-| `argon` | Gemini 4 Argon | `argon-low`, `argon-medium`, `argon-high` (`argon` = Medium) |
+| `neon` | Gemini Neon | `neon-low`, `neon-medium`, `neon-high`, `neon-xhigh` (`neon` = Medium) |
+| `carbon` | Gemini Carbon | `carbon-low`, `carbon-medium`, `carbon-high` (`carbon` = Medium) |
+| `helium` | Gemini Helium | `helium-low`, `helium-medium`, `helium-high`, `helium-xhigh` (`helium` = High) |
+| `hydrogen` | Gemini Hydrogen | `hydrogen-low`, `hydrogen-medium`, `hydrogen-high`, `hydrogen-xhigh` (`hydrogen` = Medium) |
 | `opus` | Claude Opus 5.5 | `opus-low`, `opus-medium`, `opus-high` (`opus` = Medium) |
 | `sonnet` | Claude Sonnet 5.5 | `sonnet-low`, `sonnet-medium`, `sonnet-high` (`sonnet` = Medium) |
-| `gpt-oss` | GPT-OSS 120B | Medium only |
+| `argon` | Gemini 4 Argon, Gemini Enterprise only | `argon-low`, `argon-medium`, `argon-high` (`argon` = Medium) |
+| `flash` | Gemini 3.8 Flash, Gemini Enterprise only | `flash-low`, `flash-medium`, `flash-high` (`flash` = High) |
 
-`--model opus --effort high` is the same as `--model opus-high`. Display names
-(`"Claude Opus 5.5 (High)"`) and model ids (`claude-opus-5-5-high`) work too.
+`--model neon --effort high` is the same as `--model neon-high`. Display names
+(`"Gemini Neon (High)"`) and model ids (`gemini-4-neon-high`) work too.
 Any other name is passed to agy unchanged, so new models work before this
-table is updated. If agy drops one of the models above, its alias falls back
-to the newest model of the same family that `agy models` lists. Without
-`--model`, agy uses your default model.
+table is updated. That includes `gemini-pro-orchestrator` (Gemini Carbon
+plans) and `gemini-pro-orchestrator-neon` (Gemini Neon plans), which hand
+execution to a faster model and take no `--effort`. If agy drops one of
+the models above, its alias falls back to the newest model of the same family
+that `agy models` lists. Without `--model`, agy uses your default model.
+Which models you can use depends on your
+[Antigravity plan](https://antigravity.google/docs/models/).
 
 ## How it works
 
@@ -114,7 +121,7 @@ to the newest model of the same family that `agy models` lists. Without
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests                   # offline, fake agy (79 tests)
+python3 -m unittest discover -s tests                   # offline, fake agy (82 tests)
 AGY_LIVE=1 python3 -m unittest tests/live_test_agy.py   # real agy: every model, task, review, image…
 AGY_E2E=1 python3 -m unittest tests/e2e_test_claude.py  # Claude Code end to end
 claude --plugin-dir plugins/agy                         # try local changes

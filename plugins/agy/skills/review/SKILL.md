@@ -1,6 +1,6 @@
 ---
 description: Get a second-opinion code review from Google Antigravity (agy) of the current git diff (uncommitted and untracked changes), or of a whole branch with --base <branch>. Read-only. Accepts --model, --effort and free-text focus.
-argument-hint: "[--base <branch>] [--model <alias>] [--effort low|medium|high] [--no-untracked] [focus]"
+argument-hint: "[--base <branch>] [--model <alias>] [--effort low|medium|high|xhigh] [--no-untracked] [focus]"
 allowed-tools:
   - Bash(agy-run *)
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/agy-run.sh *)

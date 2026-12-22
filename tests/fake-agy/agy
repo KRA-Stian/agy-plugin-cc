@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fake `agy` for the offline test suite. It records every call (arguments,
 # working directory, stdin, prompt) under $FAKE_AGY_CALLS_DIR/<n>/ and answers
-# like agy 1.4 in print mode. FAKE_AGY_SCENARIO picks the behaviour:
+# like agy 1.5 in print mode. FAKE_AGY_SCENARIO picks the behaviour:
 #   ok            reply "FAKE-OK model=<model> effort=<effort> conv=<id>"
 #   slow          like ok after sleeping $FAKE_AGY_SLEEP seconds
 #   deny          new conversation: no reply + the headless "auto-denied"
@@ -19,18 +19,24 @@ set -u
 
 case "${1:-}" in
   --version)
-    echo "1.4.2-fake"
+    echo "1.5.3-fake"
     exit 0 ;;
   models)
     echo "Fetching available models..." >&2
     printf '%s\t%s\n' \
-      gemini-4-argon-medium "Gemini 4 Argon (Medium)" gemini-4-argon-high "Gemini 4 Argon (High)" \
-      gemini-4-argon-low "Gemini 4 Argon (Low)" gemini-3.8-flash-high "Gemini 3.8 Flash (High)" \
-      gemini-3.8-flash-medium "Gemini 3.8 Flash (Medium)" gemini-3.8-flash-low "Gemini 3.8 Flash (Low)" \
+      gemini-4-neon-low "Gemini Neon (Low)" gemini-4-neon-medium "Gemini Neon (Medium)" \
+      gemini-4-neon-high "Gemini Neon (High)" gemini-4-neon-xhigh "Gemini Neon (XHigh)" \
+      gemini-4-carbon-low "Gemini Carbon (Low)" gemini-4-carbon-medium "Gemini Carbon (Medium)" \
+      gemini-4-carbon-high "Gemini Carbon (High)" \
+      gemini-helium-low "Gemini Helium (Low)" gemini-helium-medium "Gemini Helium (Medium)" \
+      gemini-helium-high "Gemini Helium (High)" gemini-helium-xhigh "Gemini Helium (XHigh)" \
+      gemini-4-hydrogen-low "Gemini Hydrogen (Low)" gemini-4-hydrogen-medium "Gemini Hydrogen (Medium)" \
+      gemini-4-hydrogen-high "Gemini Hydrogen (High)" gemini-4-hydrogen-xhigh "Gemini Hydrogen (XHigh)" \
+      gemini-pro-orchestrator-neon "Orchestrator (Neon)" gemini-pro-orchestrator "Orchestrator (Carbon)" \
       claude-opus-5-5-low "Claude Opus 5.5 (Low)" claude-opus-5-5-medium "Claude Opus 5.5 (Medium)" \
-      claude-opus-5-5-high "Claude Opus 5.5 (High)" claude-sonnet-5-5-low "Claude Sonnet 5.5 (Low)" \
-      claude-sonnet-5-5-medium "Claude Sonnet 5.5 (Medium)" claude-sonnet-5-5-high "Claude Sonnet 5.5 (High)" \
-      gpt-oss-120b-medium "GPT-OSS 120B (Medium)"
+      claude-opus-5-5-high "Claude Opus 5.5 (High)" \
+      claude-sonnet-5-5-low "Claude Sonnet 5.5 (Low)" claude-sonnet-5-5-medium "Claude Sonnet 5.5 (Medium)" \
+      claude-sonnet-5-5-high "Claude Sonnet 5.5 (High)"
     [ -n "${FAKE_AGY_EXTRA_MODELS:-}" ] && printf '%s\n' "$FAKE_AGY_EXTRA_MODELS"
     exit 0 ;;
 esac

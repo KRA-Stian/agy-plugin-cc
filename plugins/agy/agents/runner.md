@@ -1,6 +1,6 @@
 ---
 name: runner
-description: Hands one task to Google's Antigravity CLI (agy) and returns agy's report verbatim. Use when the user wants work done by agy / Antigravity / Gemini or one of agy's models (Gemini 3.8 Flash, Gemini 4 Argon, Claude Opus 5.5, Claude Sonnet 5.5, GPT-OSS 120B), or to run a self-contained coding, debugging, refactoring, review or research task on another model in parallel. Prompt format - first line "subcommand: task" (or research, ask, review, image), then "arguments:" and the raw arguments - leading options such as --model opus-high, --effort high, --cd <dir>, --resume <conversation>, then the task text.
+description: Hands one task to Google's Antigravity CLI (agy) and returns agy's report verbatim. Use when the user wants work done by agy / Antigravity / Gemini or one of agy's models (Gemini Neon, Gemini Carbon, Gemini Helium, Gemini Hydrogen, Claude Opus 5.5, Claude Sonnet 5.5), or to run a self-contained coding, debugging, refactoring, review or research task on another model in parallel. Prompt format - first line "subcommand: task" (or research, ask, review, image), then "arguments:" and the raw arguments - leading options such as --model opus-high, --effort high, --cd <dir>, --resume <conversation>, then the task text.
 tools: Bash
 model: haiku
 skills:
