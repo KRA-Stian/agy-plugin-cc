@@ -334,7 +334,7 @@ job_state() {
     meta_get "$1" state
   elif job_alive "$1"; then
     echo running
-  elif [ -f "$1/pid" ]; then
+  elif [ -s "$1/pid" ]; then
     echo lost
   else
     # The runner writes its pid as it starts; give it a moment.

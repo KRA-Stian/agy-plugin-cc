@@ -728,6 +728,13 @@ class Jobs(Base):
         self.assertEqual(w.returncode, 0, w.stderr)
         self.assertTrue(w.stdout.startswith("FAKE-OK"))
 
+    def test_pid_file_still_being_written_is_not_a_lost_job(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        jd.mkdir(parents=True)
+        (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+        (jd / "pid").write_text("")  # created by the runner, pid not written yet
+        self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "starting")
+
     def check_cancel(self, detach):
         env = {"FAKE_AGY_SCENARIO": "slow", "FAKE_AGY_SLEEP": "30", "AGY_DETACH": detach}
         p = self.run_agy("start", "x", env=env)
