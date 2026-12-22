@@ -1,6 +1,6 @@
 ---
-description: Delegate a task (coding, debugging, refactoring, analysis) to a Google Antigravity (agy) agent and bring back its report. Runs through the agy:runner subagent; --background starts a detached agy job instead. Accepts --model (flash, argon, opus, sonnet, gpt-oss, with -low/-medium/-high), --effort, --cd <dir>, --resume <conversation> and --raw.
-argument-hint: "[--background] [--model <alias>] [--effort low|medium|high] [--cd <dir>] [--resume <conversation>] <task>"
+description: Delegate a task (coding, debugging, refactoring, analysis) to a Google Antigravity (agy) agent and bring back its report. Runs through the agy:runner subagent; --background starts a detached agy job instead. Accepts --model (neon, carbon, helium, hydrogen, opus, sonnet, with -low/-medium/-high; neon, helium and hydrogen also -xhigh), --effort, --cd <dir>, --resume <conversation> and --raw.
+argument-hint: "[--background] [--model <alias>] [--effort low|medium|high|xhigh] [--cd <dir>] [--resume <conversation>] <task>"
 allowed-tools:
   - Agent
   - Bash(agy-run *)

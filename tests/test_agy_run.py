@@ -1,7 +1,7 @@
 """Offline tests for plugins/agy/scripts/agy-run.sh.
 
 They run the wrapper against tests/fake-agy/agy, which records every call and
-answers like agy 1.4. Nothing here talks to the real agy or uses any quota.
+answers like agy 1.5. Nothing here talks to the real agy or uses any quota.
 
     python3 -m unittest discover -s tests -v
     AGY_TEST_BASH=/path/to/bash-3.2 python3 -m unittest discover -s tests
@@ -126,23 +126,41 @@ class ModelResolution(Base):
 
     def test_every_alias_in_the_lineup(self):
         expected = {
-            "flash": "Gemini 3.8 Flash (High)",
-            "flash-low": "Gemini 3.8 Flash (Low)",
-            "flash-medium": "Gemini 3.8 Flash (Medium)",
-            "flash-high": "Gemini 3.8 Flash (High)",
-            "argon": "Gemini 4 Argon (Medium)",
-            "argon-low": "Gemini 4 Argon (Low)",
-            "argon-medium": "Gemini 4 Argon (Medium)",
-            "argon-high": "Gemini 4 Argon (High)",
-            "opus": "Claude Opus 5.5 (Medium)",
-            "opus-low": "Claude Opus 5.5 (Low)",
-            "opus-medium": "Claude Opus 5.5 (Medium)",
-            "opus-high": "Claude Opus 5.5 (High)",
-            "sonnet": "Claude Sonnet 5.5 (Medium)",
-            "sonnet-low": "Claude Sonnet 5.5 (Low)",
-            "sonnet-medium": "Claude Sonnet 5.5 (Medium)",
-            "sonnet-high": "Claude Sonnet 5.5 (High)",
-            "gpt-oss": "GPT-OSS 120B (Medium)",
+            "neon": "gemini-4-neon-medium",
+            "neon-low": "gemini-4-neon-low",
+            "neon-medium": "gemini-4-neon-medium",
+            "neon-high": "gemini-4-neon-high",
+            "neon-xhigh": "gemini-4-neon-xhigh",
+            "carbon": "gemini-4-carbon-medium",
+            "carbon-low": "gemini-4-carbon-low",
+            "carbon-medium": "gemini-4-carbon-medium",
+            "carbon-high": "gemini-4-carbon-high",
+            "helium": "gemini-helium-high",
+            "helium-low": "gemini-helium-low",
+            "helium-medium": "gemini-helium-medium",
+            "helium-high": "gemini-helium-high",
+            "helium-xhigh": "gemini-helium-xhigh",
+            "hydrogen": "gemini-4-hydrogen-medium",
+            "hydrogen-low": "gemini-4-hydrogen-low",
+            "hydrogen-medium": "gemini-4-hydrogen-medium",
+            "hydrogen-high": "gemini-4-hydrogen-high",
+            "hydrogen-xhigh": "gemini-4-hydrogen-xhigh",
+            "opus": "claude-opus-5-5-medium",
+            "opus-low": "claude-opus-5-5-low",
+            "opus-medium": "claude-opus-5-5-medium",
+            "opus-high": "claude-opus-5-5-high",
+            "sonnet": "claude-sonnet-5-5-medium",
+            "sonnet-low": "claude-sonnet-5-5-low",
+            "sonnet-medium": "claude-sonnet-5-5-medium",
+            "sonnet-high": "claude-sonnet-5-5-high",
+            "argon": "gemini-4-argon-medium",
+            "argon-low": "gemini-4-argon-low",
+            "argon-medium": "gemini-4-argon-medium",
+            "argon-high": "gemini-4-argon-high",
+            "flash": "gemini-3.8-flash-high",
+            "flash-low": "gemini-3.8-flash-low",
+            "flash-medium": "gemini-3.8-flash-medium",
+            "flash-high": "gemini-3.8-flash-high",
         }
         for alias, canonical in expected.items():
             with self.subTest(alias=alias):
@@ -150,41 +168,46 @@ class ModelResolution(Base):
 
     def test_synonyms_case_and_model_ids(self):
         cases = {
-            "FLASH": "Gemini 3.8 Flash (High)",
-            "Flash-Med": "Gemini 3.8 Flash (Medium)",
-            "claude-opus": "Claude Opus 5.5 (Medium)",
-            "claude-sonnet": "Claude Sonnet 5.5 (Medium)",
-            "gpt-oss-120b": "GPT-OSS 120B (Medium)",
-            "claude-opus-5-5-high": "Claude Opus 5.5 (High)",
-            "gemini-3.8-flash-low": "Gemini 3.8 Flash (Low)",
-            "gemini-4-argon": "Gemini 4 Argon (Medium)",
-            "gpt-oss-120b-medium": "GPT-OSS 120B (Medium)",
-            "Claude Sonnet 5.5 (High)": "Claude Sonnet 5.5 (High)",
-            "gemini 4 argon (low)": "Gemini 4 Argon (Low)",
+            "HELIUM": "gemini-helium-high",
+            "Neon-Med": "gemini-4-neon-medium",
+            "neon-extra": "gemini-4-neon-xhigh",
+            "gemini-carbon": "gemini-4-carbon-medium",
+            "claude-opus": "claude-opus-5-5-medium",
+            "claude-sonnet": "claude-sonnet-5-5-medium",
+            "claude-opus-5-5-high": "claude-opus-5-5-high",
+            "gemini-helium-low": "gemini-helium-low",
+            "gemini-4-hydrogen": "gemini-4-hydrogen-medium",
+            "gemini-3.8-flash-low": "gemini-3.8-flash-low",
+            "Claude Sonnet 5.5 (High)": "claude-sonnet-5-5-high",
+            "Gemini Neon (XHigh)": "gemini-4-neon-xhigh",
+            "gemini 4 neon (low)": "gemini-4-neon-low",
+            "Gemini 4 Argon (High)": "gemini-4-argon-high",
         }
         for name, canonical in cases.items():
             with self.subTest(name=name):
                 self.assertEqual(self.resolve("--model", name), (canonical, ""))
 
     def test_effort_picks_the_thinking_level(self):
-        self.assertEqual(self.resolve("--model", "opus", "--effort", "high"), ("Claude Opus 5.5 (High)", ""))
-        self.assertEqual(self.resolve("--model", "flash", "--thinking", "low"), ("Gemini 3.8 Flash (Low)", ""))
-        self.assertEqual(self.resolve("--model=sonnet", "--effort=med"), ("Claude Sonnet 5.5 (Medium)", ""))
-        self.assertEqual(self.resolve("-m", "argon", "-e", "HIGH"), ("Gemini 4 Argon (High)", ""))
+        self.assertEqual(self.resolve("--model", "opus", "--effort", "high"), ("claude-opus-5-5-high", ""))
+        self.assertEqual(self.resolve("--model", "helium", "--thinking", "low"), ("gemini-helium-low", ""))
+        self.assertEqual(self.resolve("--model=sonnet", "--effort=med"), ("claude-sonnet-5-5-medium", ""))
+        self.assertEqual(self.resolve("-m", "neon", "-e", "XHIGH"), ("gemini-4-neon-xhigh", ""))
         # matching explicit level and effort is fine
-        self.assertEqual(self.resolve("--model", "opus-high", "--effort", "high"), ("Claude Opus 5.5 (High)", ""))
+        self.assertEqual(self.resolve("--model", "opus-high", "--effort", "high"), ("claude-opus-5-5-high", ""))
 
     def test_effort_without_model_goes_to_agy(self):
         self.assertEqual(self.resolve("--effort", "low"), ("", "low"))
 
     def test_levels_outside_the_table_use_base_id_and_effort(self):
         self.assertEqual(self.resolve("--model", "opus", "--effort", "max"), ("claude-opus-5-5", "max"))
-        self.assertEqual(self.resolve("--model", "flash-xhigh"), ("gemini-3.8-flash", "xhigh"))
+        self.assertEqual(self.resolve("--model", "carbon-xhigh"), ("gemini-4-carbon", "xhigh"))
 
     def test_unknown_names_pass_through(self):
         self.assertEqual(self.resolve("--model", "gemini-5-ultra"), ("gemini-5-ultra", ""))
         self.assertEqual(self.resolve("--model", "Claude Opus 5.5 (Thinking)"), ("Claude Opus 5.5 (Thinking)", ""))
         self.assertEqual(self.resolve("--model", "new-model", "--effort", "high"), ("new-model", "high"))
+        for name in ("gemini-pro-orchestrator", "gemini-pro-orchestrator-neon", "Orchestrator (Neon)", "gemini-3.1-pro-preview"):
+            self.assertEqual(self.resolve("--model", name), (name, ""))
 
     def test_conflicting_level_and_effort(self):
         p = self.run_agy("resolve-model", "--model", "opus-low", "--effort", "high")
@@ -196,13 +219,15 @@ class ModelResolution(Base):
         self.assertEqual(p.returncode, 64)
         self.assertIn("invalid thinking level", p.stderr)
 
-    def test_retired_pro_alias_explains_itself(self):
-        for name in ("pro", "pro-high", "PRO-LOW"):
+    def test_retired_aliases_explain_themselves(self):
+        cases = {"pro": "neon", "pro-high": "neon", "PRO-LOW": "neon", "gemini-pro-high": "neon",
+                 "gpt-oss": "helium", "gpt-oss-120b-medium": "helium"}
+        for name, replacement in cases.items():
             with self.subTest(name=name):
                 p = self.run_agy("resolve-model", "--model", name)
                 self.assertEqual(p.returncode, 64)
-                self.assertIn("argon", p.stderr)
-                self.assertIn("Gemini 3.8 Flash", p.stderr)  # alias table follows
+                self.assertIn(replacement, p.stderr.splitlines()[0])
+                self.assertIn("Gemini Hydrogen", p.stderr)  # alias table follows
 
     def test_empty_model_value(self):
         for args in (("--model",), ("--model=",), ("--model", "")):
@@ -214,18 +239,18 @@ class ModelResolution(Base):
 
 class Ask(Base):
     def test_basic_call(self):
-        p = self.run_agy("ask", "--model", "flash", "What", "is", "2+2?")
+        p = self.run_agy("ask", "--model", "helium", "What", "is", "2+2?")
         self.assertEqual(p.returncode, 0, p.stderr)
         c = self.call(1)
         self.assertEqual(self.ncalls(), 1)
         self.assertEqual(c["prompt"], "What is 2+2?")
-        self.assertEqual(self.flag(c["args"], "--model"), "Gemini 3.8 Flash (High)")
+        self.assertEqual(self.flag(c["args"], "--model"), "gemini-helium-high")
         self.assertEqual(self.flag(c["args"], "--output-format"), "json")
         self.assertIsNotNone(self.flag(c["args"], "--log-file"))
         self.assertNotIn("--effort", c["args"])
         self.assertEqual(c["cwd"], str(self.work))
-        self.assertEqual(p.stdout, "FAKE-OK model=Gemini 3.8 Flash (High) effort=none conv=00000000-0000-4000-8000-000000000001\n")
-        self.assertIn('model="Gemini 3.8 Flash (High)"', p.stderr)
+        self.assertEqual(p.stdout, "FAKE-OK model=gemini-helium-high effort=none conv=00000000-0000-4000-8000-000000000001\n")
+        self.assertIn('model="gemini-helium-high"', p.stderr)
         self.assertIn("conversation=00000000-0000-4000-8000-000000000001", p.stderr)
         self.assertIn("tokens=15", p.stderr)
         self.assertIn("time=0.5s", p.stderr)
@@ -355,17 +380,47 @@ class Ask(Base):
 
     def test_stale_alias_falls_back_to_newest_family_model(self):
         env = {
-            "FAKE_AGY_UNKNOWN_MODEL": "Gemini 3.8 Flash (High)",
-            "FAKE_AGY_EXTRA_MODELS": "gemini-3.9-flash-high\tGemini 3.9 Flash (High)\n"
-            "gemini-3.10-flash-high\tGemini 3.10 Flash (High)\n"
-            "gemini-3.10-flash-low\tGemini 3.10 Flash (Low)",
+            "FAKE_AGY_UNKNOWN_MODEL": "claude-opus-5-5-high",
+            "FAKE_AGY_EXTRA_MODELS": "claude-opus-5-9-high\tClaude Opus 5.9 (High)\n"
+            "claude-opus-5-10-high\tClaude Opus 5.10 (High)\n"
+            "claude-opus-5-10-low\tClaude Opus 5.10 (Low)",
         }
-        p = self.run_agy("ask", "--model", "flash", "hi", env=env)
+        p = self.run_agy("ask", "--model", "opus-high", "hi", env=env)
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertEqual(self.flag(self.call(1)["args"], "--model"), "Gemini 3.8 Flash (High)")
-        self.assertEqual(self.flag(self.call(2)["args"], "--model"), "Gemini 3.10 Flash (High)")
+        self.assertEqual(self.flag(self.call(1)["args"], "--model"), "claude-opus-5-5-high")
+        self.assertEqual(self.flag(self.call(2)["args"], "--model"), "claude-opus-5-10-high")
         self.assertIn("no longer offered", p.stderr)
-        self.assertIn("model=Gemini 3.10 Flash (High)", p.stdout)
+        self.assertIn("model=claude-opus-5-10-high", p.stdout)
+
+    def test_stale_alias_fallback_handles_xhigh_and_unversioned_names(self):
+        # The standard lineup's own "Gemini Neon (XHigh)" has no version; a versioned one is newer.
+        env = {
+            "FAKE_AGY_UNKNOWN_MODEL": "gemini-4-neon-xhigh",
+            "FAKE_AGY_EXTRA_MODELS": "gemini-5-neon-xhigh\tGemini 5 Neon (XHigh)\ngemini-5-neon-high\tGemini 5 Neon (High)",
+        }
+        p = self.run_agy("ask", "--model", "neon-xhigh", "hi", env=env)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(self.flag(self.call(2)["args"], "--model"), "gemini-5-neon-xhigh")
+        env = {
+            "FAKE_AGY_UNKNOWN_MODEL": "gemini-4-argon-high",
+            "FAKE_AGY_EXTRA_MODELS": "gemini-argon-high\tGemini Argon (High)",
+        }
+        p = self.run_agy("ask", "--model", "argon-high", "hi", env=env)
+        self.assertEqual(p.returncode, 0, p.stderr)
+        self.assertEqual(self.flag(self.call(4)["args"], "--model"), "gemini-argon-high")
+
+    def test_enterprise_only_alias_names_a_replacement(self):
+        for alias, model, replacement in (
+            ("flash", "gemini-3.8-flash-high", "helium"),
+            ("argon", "gemini-4-argon-medium", "neon"),
+        ):
+            with self.subTest(alias=alias):
+                before = self.ncalls()
+                p = self.run_agy("ask", "--model", alias, "hi", env={"FAKE_AGY_UNKNOWN_MODEL": model})
+                self.assertEqual(p.returncode, 1)
+                self.assertIn("Enterprise", p.stderr)
+                self.assertIn(replacement, p.stderr)
+                self.assertEqual(self.ncalls(), before + 1)  # never swaps families silently
 
     def test_large_prompt_goes_through_a_file(self):
         big = "x" * 5000
@@ -381,7 +436,7 @@ class Ask(Base):
         p = self.run_agy("ask", "--model", "opus", "hi", env={"AGY_PLUGIN_JSON": "none"})
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(self.flag(self.call(1)["args"], "--output-format"), "text")
-        self.assertTrue(p.stdout.startswith("FAKE-OK model=Claude Opus 5.5 (Medium)"))
+        self.assertTrue(p.stdout.startswith("FAKE-OK model=claude-opus-5-5-medium"))
         self.assertIn("conversation=00000000-0000-4000-8000-000000000001", p.stderr)  # from the log
 
     @unittest.skipUnless(shutil.which("node"), "node not installed")
@@ -398,7 +453,7 @@ class Ask(Base):
 
     def test_parallel_calls_do_not_serialize_or_touch_settings(self):
         settings = self.agy_home / "settings.json"
-        settings.write_text('{\n  "model": "Gemini 4 Argon (High)"\n}\n')
+        settings.write_text('{\n  "model": "Gemini Neon (High)"\n}\n')
         before = settings.read_bytes()
         env = dict(self.env, FAKE_AGY_SCENARIO="slow", FAKE_AGY_SLEEP="2")
         start = time.time()
@@ -408,7 +463,7 @@ class Ask(Base):
                 cwd=str(self.work), env=env, stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             )
-            for m in ("flash", "opus-high", "gpt-oss")
+            for m in ("helium", "opus-high", "carbon")
         ]
         outs = [p.communicate(timeout=60) for p in procs]
         elapsed = time.time() - start
@@ -417,7 +472,7 @@ class Ask(Base):
         self.assertEqual(settings.read_bytes(), before)
         self.assertFalse((self.agy_home / ".agy-plugin.lock").exists())
         models = sorted(self.flag(self.call(i)["args"], "--model") for i in (1, 2, 3))
-        self.assertEqual(models, ["Claude Opus 5.5 (High)", "GPT-OSS 120B (Medium)", "Gemini 3.8 Flash (High)"])
+        self.assertEqual(models, ["claude-opus-5-5-high", "gemini-4-carbon-medium", "gemini-helium-high"])
 
 
 class ArgsStdin(Base):
@@ -432,7 +487,7 @@ class ArgsStdin(Base):
         self.assertEqual(p.returncode, 0, p.stderr)
         c = self.call(1)
         self.assertEqual(c["prompt"], "What is X?\nSecond line")
-        self.assertEqual(self.flag(c["args"], "--model"), "Claude Opus 5.5 (High)")
+        self.assertEqual(self.flag(c["args"], "--model"), "claude-opus-5-5-high")
 
     def test_quoted_values(self):
         for raw in (
@@ -445,7 +500,7 @@ class ArgsStdin(Base):
                 n = self.ncalls() + 1
                 p = self.ask(raw)
                 self.assertEqual(p.returncode, 0, p.stderr)
-                self.assertEqual(self.flag(self.call(n)["args"], "--model"), "Claude Opus 5.5 (Low)")
+                self.assertEqual(self.flag(self.call(n)["args"], "--model"), "claude-opus-5-5-low")
                 self.assertEqual(self.call(n)["prompt"], "hi")
 
     def test_text_that_looks_like_options(self):
@@ -453,7 +508,7 @@ class ArgsStdin(Base):
             "-1 is negative?": "-1 is negative?",
             "--name foo bar": "--name foo bar",  # image-only option is text for ask
             "-- --model is a flag": "--model is a flag",
-            "  \n  --model flash   leading space": "leading space",
+            "  \n  --model helium   leading space": "leading space",
             'Explain "--model" in agy': 'Explain "--model" in agy',
         }
         for raw, prompt in cases.items():
@@ -464,7 +519,7 @@ class ArgsStdin(Base):
                 self.assertEqual(self.call(n)["prompt"], prompt)
 
     def test_shell_metacharacters_stay_literal(self):
-        raw = "--model flash $(touch pwned) `id` ; rm -rf / && echo $HOME"
+        raw = "--model helium $(touch pwned) `id` ; rm -rf / && echo $HOME"
         p = self.ask(raw)
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(self.call(1)["prompt"], "$(touch pwned) `id` ; rm -rf / && echo $HOME")
@@ -522,14 +577,14 @@ class Task(Base):
         self.assertEqual(self.call(1)["prompt"], "Fix the bug")
 
     def test_denied_run_is_recovered_from_the_same_conversation(self):
-        p = self.run_agy("task", "--model", "flash-low", "Fix and test", env={"FAKE_AGY_SCENARIO": "deny"})
+        p = self.run_agy("task", "--model", "helium-low", "Fix and test", env={"FAKE_AGY_SCENARIO": "deny"})
         self.assertEqual(p.returncode, 0, p.stderr)
         self.assertEqual(self.ncalls(), 2)
         first, second = self.call(1), self.call(2)
         cid = "00000000-0000-4000-8000-000000000001"
         self.assertNotIn("--conversation", first["args"])
         self.assertEqual(self.flag(second["args"], "--conversation"), cid)
-        self.assertEqual(self.flag(second["args"], "--model"), "Gemini 3.8 Flash (Low)")
+        self.assertEqual(self.flag(second["args"], "--model"), "gemini-helium-low")
         self.assertIn("auto-denied", second["prompt"])
         self.assertEqual(p.stdout, f"RECOVERED REPORT conv={cid}\n")
         self.assertIn("recovered", p.stderr)
@@ -557,13 +612,13 @@ class Task(Base):
 
 class Research(Base):
     def test_research_prompt(self):
-        p = self.run_agy("research", "--model", "argon-high", "state", "of", "WebGPU")
+        p = self.run_agy("research", "--model", "neon-high", "state", "of", "WebGPU")
         self.assertEqual(p.returncode, 0, p.stderr)
         prompt = self.call(1)["prompt"]
         self.assertIn("do not modify any files", prompt)
         self.assertIn("Sources (with URLs)", prompt)
         self.assertTrue(prompt.endswith("Topic: state of WebGPU"))
-        self.assertEqual(self.flag(self.call(1)["args"], "--model"), "Gemini 4 Argon (High)")
+        self.assertEqual(self.flag(self.call(1)["args"], "--model"), "gemini-4-neon-high")
 
 
 class Review(Base):
@@ -673,24 +728,24 @@ class Jobs(Base):
         self.assertEqual(json.loads(status.stdout)[0]["id"], job)
         w = self.run_agy("wait", job, "--timeout", "30")
         self.assertEqual(w.returncode, 0, w.stderr)
-        self.assertIn("FAKE-OK model=Claude Sonnet 5.5 (Medium)", w.stdout)
+        self.assertIn("FAKE-OK model=claude-sonnet-5-5-medium", w.stdout)
         r = self.run_agy("result", job)
         self.assertEqual((r.returncode, r.stdout), (0, w.stdout))
         info = json.loads(self.run_agy("status", job, "--json").stdout)
         self.assertEqual((info["state"], info["exit"], info["kind"]), ("done", "0", "task"))
-        self.assertEqual(info["model_label"], "Claude Sonnet 5.5 (Medium)")
+        self.assertEqual(info["model_label"], "claude-sonnet-5-5-medium")
         text = self.run_agy("status").stdout
         self.assertIn(job, text)
         self.assertIn("long task", text)
 
     def test_wait_for_several_jobs(self):
         env = {"FAKE_AGY_SCENARIO": "slow", "FAKE_AGY_SLEEP": "1"}
-        ids = [self.job_id(self.run_agy("start", "--model", m, "x", env=env).stdout) for m in ("flash", "opus", "gpt-oss")]
+        ids = [self.job_id(self.run_agy("start", "--model", m, "x", env=env).stdout) for m in ("helium", "opus", "carbon")]
         t0 = time.time()
         w = self.run_agy("wait", *ids, "--timeout", "30")
         self.assertEqual(w.returncode, 0, w.stderr)
         self.assertLess(time.time() - t0, 6)
-        for job, model in zip(ids, ("Gemini 3.8 Flash (High)", "Claude Opus 5.5 (Medium)", "GPT-OSS 120B (Medium)")):
+        for job, model in zip(ids, ("gemini-helium-high", "claude-opus-5-5-medium", "gemini-4-carbon-medium")):
             self.assertIn(f"===== agy job {job} (task, {model}) =====", w.stdout)
             self.assertIn(f"FAKE-OK model={model}", w.stdout)
 
@@ -727,6 +782,67 @@ class Jobs(Base):
         w = self.run_agy("wait", "last", "--timeout", "30")
         self.assertEqual(w.returncode, 0, w.stderr)
         self.assertTrue(w.stdout.startswith("FAKE-OK"))
+
+    NO_SUCH_PID = 999999999  # above every system's pid limit, so never a real process
+
+    def test_pid_file_still_being_written_is_not_a_lost_job(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        jd.mkdir(parents=True)
+        (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+        (jd / "pid").write_text("")  # created by the runner, pid not written yet
+        self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "starting")
+        (jd / "exit_code").write_text("1\n")  # nothing for tearDown to cancel
+
+    def test_pid_written_during_the_state_check_is_not_a_lost_job(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        jd.mkdir(parents=True)
+        (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+        # Sourced with a `cat` that lets the runner write its (live) pid right
+        # after job_state has read the file.
+        code = 'source "$1"; cat() { command cat "$@"; echo $$ >"$PID_DIR/pid"; }; job_state "$2"'
+        for before in (None, ""):  # file missing, file still empty
+            with self.subTest(before=before):
+                (jd / "pid").unlink(missing_ok=True)
+                if before is not None:
+                    (jd / "pid").write_text(before)
+                p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT), str(jd)], env={"PID_DIR": str(jd)})
+                self.assertEqual(p.stdout.strip(), "starting", p.stderr)
+                self.assertTrue((jd / "pid").read_text().strip())  # the write did happen
+        (jd / "exit_code").write_text("1\n")  # nothing for tearDown to cancel
+
+    def test_job_finishing_during_the_state_check_is_not_a_lost_job(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        # Sourced with a `kill` that finds the runner gone because it has just
+        # recorded its result and exited.
+        code = (
+            'source "$1"; kill() { echo state=done >>"$JOB/meta"; echo 0 >"$JOB/exit_code"; return 1; }; '
+            '"$2" "$3"'
+        )
+        for func, arg, expected in (
+            ("job_state", str(jd), "done"),
+            ("cmd_result", jd.name, "the answer"),
+            ("cmd_status", jd.name, "State:        done (exit 0)"),
+        ):
+            with self.subTest(func=func):
+                shutil.rmtree(jd, ignore_errors=True)
+                jd.mkdir(parents=True)
+                (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+                (jd / "pid").write_text(f"{self.NO_SUCH_PID}\n")
+                (jd / "result.txt").write_text("the answer\n")
+                p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT), func, arg], env={"JOB": str(jd)})
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIn(expected, p.stdout.splitlines())
+
+    def test_dead_runner_without_a_result_is_lost(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        jd.mkdir(parents=True)
+        (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+        (jd / "pid").write_text(f"{self.NO_SUCH_PID}\n")
+        self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "lost")
+        p = self.run_agy("result", jd.name)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("without recording a result", p.stderr)
+        (jd / "exit_code").write_text("1\n")  # nothing for tearDown to cancel
 
     def check_cancel(self, detach):
         env = {"FAKE_AGY_SCENARIO": "slow", "FAKE_AGY_SLEEP": "30", "AGY_DETACH": detach}
@@ -773,6 +889,25 @@ class Jobs(Base):
         self.assertEqual(self.run_agy("result", "../x").returncode, 64)
         self.assertEqual(json.loads(self.run_agy("status", "last", "--json").stdout)["id"], b)
 
+    # Sourced with a clock that stands still, so every job lands in one second.
+    SAME_SECOND = 'source "$1"; date() { case "$1" in +%s) command date +%s ;; *) echo 20260101-000000 ;; esac; }; '
+
+    def test_ids_from_the_same_second_keep_their_order(self):
+        code = self.SAME_SECOND + 'for i in 1 2 3 4 5 6 7 8 9 10; do create_job ask; echo 0 >"$JD/exit_code"; echo "$JOB_ID $(latest_job)"; done'
+        p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT)])
+        self.assertEqual(p.returncode, 0, p.stderr)
+        pairs = [line.split() for line in p.stdout.splitlines()]
+        self.assertEqual(len(pairs), 10)
+        for new, last in pairs:
+            self.assertRegex(new, r"^20260101-000000-[0-9a-f]{4}$")
+            self.assertEqual(last, new)  # "last" is always the job just created
+
+    def test_ids_created_at_the_same_time_are_unique(self):
+        code = self.SAME_SECOND + 'for i in 1 2 3 4 5 6 7 8 9 10; do (create_job ask; echo 0 >"$JD/exit_code"; echo "$JOB_ID") & done; wait'
+        p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT)])
+        self.assertEqual(p.stderr, "")
+        self.assertEqual(len(set(p.stdout.split())), 10)
+
     def test_prune(self):
         job = self.job_id(self.run_agy("start", "x").stdout)
         self.run_agy("wait", job)
@@ -793,15 +928,15 @@ class Jobs(Base):
 
 class Utility(Base):
     def test_check_reports_a_ready_install(self):
-        (self.agy_home / "settings.json").write_text('{"model": "Gemini 4 Argon (High)"}')
+        (self.agy_home / "settings.json").write_text('{"model": "Gemini Neon (High)"}')
         p = self.run_agy("check")
         self.assertEqual(p.returncode, 0, p.stderr)
         info = json.loads(p.stdout)
         self.assertTrue(info["installed"])
         self.assertEqual(info["auth"], "ok")
-        self.assertEqual(info["models_available"], 13)
-        self.assertEqual(info["version"], "1.4.2-fake")
-        self.assertEqual(info["default_model"], "Gemini 4 Argon (High)")
+        self.assertEqual(info["models_available"], 23)
+        self.assertEqual(info["version"], "1.5.3-fake")
+        self.assertEqual(info["default_model"], "Gemini Neon (High)")
         self.assertEqual(info["warnings"], [])
 
     def test_check_without_agy(self):
@@ -818,9 +953,9 @@ class Utility(Base):
     def test_models_lists_aliases_and_live_models(self):
         p = self.run_agy("models")
         self.assertEqual(p.returncode, 0, p.stderr)
-        self.assertIn("flash-high", p.stdout)
-        self.assertIn("(flash = High)", p.stdout)
-        self.assertIn("gpt-oss-120b-medium", p.stdout)
+        self.assertIn("helium-xhigh", p.stdout)
+        self.assertIn("helium = high", p.stdout)
+        self.assertIn("gemini-4-hydrogen-xhigh", p.stdout)
         self.assertNotIn("Fetching", p.stdout)
 
     def test_usage(self):
@@ -832,12 +967,12 @@ class Utility(Base):
     def test_help_and_unknown_subcommand(self):
         p = self.run_agy("help")
         self.assertEqual(p.returncode, 0)
-        for word in ("/agy:delegate", "argon-high", "sonnet-low", "gpt-oss", "--effort", "--background", "cancel"):
+        for word in ("/agy:delegate", "neon-high", "sonnet = medium", "carbon", "--effort", "--background", "cancel"):
             self.assertIn(word, p.stdout)
         bad = self.run_agy("frobnicate")
         self.assertEqual(bad.returncode, 64)
         self.assertIn("unknown subcommand", bad.stderr)
-        self.assertEqual(self.run_agy("version").stdout.strip(), "agy-run.sh 1.0.0")
+        self.assertEqual(self.run_agy("version").stdout.strip(), "agy-run.sh 1.1.0")
 
 
 class Packaging(unittest.TestCase):

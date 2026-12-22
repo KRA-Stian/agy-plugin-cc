@@ -1,6 +1,6 @@
 ---
-description: Have a Google Antigravity (agy) agent research a topic on the web and return a structured, sourced report (Summary, Key findings, Caveats, Sources). Runs through the agy:runner subagent; --background starts a detached agy job. Accepts --model (argon or opus suit deep research) and --effort.
-argument-hint: "[--background] [--model <alias>] [--effort low|medium|high] <topic or question>"
+description: Have a Google Antigravity (agy) agent research a topic on the web and return a structured, sourced report (Summary, Key findings, Caveats, Sources). Runs through the agy:runner subagent; --background starts a detached agy job. Accepts --model (neon, carbon or opus suit deep research) and --effort.
+argument-hint: "[--background] [--model <alias>] [--effort low|medium|high|xhigh] <topic or question>"
 allowed-tools:
   - Agent
   - Bash(agy-run *)

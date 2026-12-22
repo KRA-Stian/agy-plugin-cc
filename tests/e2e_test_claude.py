@@ -4,7 +4,7 @@
 
 Each test runs `claude -p --plugin-dir plugins/agy` in a scratch git repo and
 checks the tool calls Claude made and what came out. They cost Claude and agy
-usage (Gemini 3.8 Flash (Low) for agy). AGY_E2E_MODEL picks Claude's model
+usage (Gemini Helium (Low) for agy). AGY_E2E_MODEL picks Claude's model
 (default: sonnet).
 """
 
@@ -101,18 +101,18 @@ class E2E(unittest.TestCase):
         s = self.claude("/agy:help")
         self.assertTrue(any("agy-run" in c and "help" in c for c in s.bash_commands()), s.tool_uses)
         self.assertIn("/agy:delegate", s.final)
-        self.assertIn("argon-high", s.final)
+        self.assertIn("neon-high", s.final)
         self.assertEqual(s.denials, [])
 
     def test_ask(self):
-        s = self.claude("/agy:ask --model flash-low What is 17+25? Reply with just the number.")
+        s = self.claude("/agy:ask --model helium-low What is 17+25? Reply with just the number.")
         self.assertTrue(any("ask --args-stdin" in c for c in s.bash_commands()), s.tool_uses)
         self.assertIn("42", s.final)
-        self.assertIn("Gemini 3.8 Flash (Low)", " ".join(s.results))
+        self.assertIn("Gemini Helium (Low)", " ".join(s.results))
         self.assertEqual(s.denials, [])
 
     def test_delegate_through_runner(self):
-        s = self.claude("/agy:delegate --model flash-low Fix the bug in calc.py so that add() returns the sum. Keep mul() unchanged.")
+        s = self.claude("/agy:delegate --model helium-low Fix the bug in calc.py so that add() returns the sum. Keep mul() unchanged.")
         self.assertIn("agy:runner", s.agents())
         code = (self.repo / "calc.py").read_text()
         self.assertIn("return a + b", code)
@@ -120,7 +120,7 @@ class E2E(unittest.TestCase):
         self.assertEqual(s.denials, [])
 
     def test_delegate_background_then_result(self):
-        s = self.claude("/agy:delegate --background --model flash-low Create a file notes.txt containing only the word pineapple.")
+        s = self.claude("/agy:delegate --background --model helium-low Create a file notes.txt containing only the word pineapple.")
         self.assertNotIn("agy:runner", s.agents())
         self.assertTrue(any("task --args-stdin" in c for c in s.bash_commands()), s.tool_uses)
         w = self.agy_run("wait", "last", "--timeout", "600")
@@ -132,23 +132,23 @@ class E2E(unittest.TestCase):
 
     def test_review(self):
         (self.repo / "calc.py").write_text("def add(a, b):\n    return a + b + 1\n\n\ndef mul(a, b):\n    return a * b\n")
-        s = self.claude("/agy:review --model flash-low focus on correctness")
+        s = self.claude("/agy:review --model helium-low focus on correctness")
         self.assertTrue(any("review --args-stdin" in c for c in s.bash_commands()), s.tool_uses)
         self.assertRegex(s.final.lower(), r"\+ 1|off.by.one|add")
         self.assertEqual(s.denials, [])
 
     def test_status_and_models(self):
-        self.agy_run("ask", "--model", "flash-low", "Reply with exactly: ok")
+        self.agy_run("ask", "--model", "helium-low", "Reply with exactly: ok")
         s = self.claude("/agy:status")
         self.assertIn("ask", s.final)
         m = self.claude("/agy:models")
-        self.assertIn("sonnet-high", m.final)
+        self.assertIn("sonnet = medium", m.final)
 
     # -- natural language ----------------------------------------------------
 
     def test_natural_language_fan_out(self):
         s = self.claude(
-            'Spin up two Antigravity (agy) agents in parallel, both on the flash-low model: one creates hello.py '
+            'Spin up two Antigravity (agy) agents in parallel, both on the helium-low model: one creates hello.py '
             'that prints "hello", the other creates bye.py that prints "bye". Wait for both and tell me what they '
             'did. Do not write the files yourself.',
             "--allowedTools", "Bash(agy-run *)",

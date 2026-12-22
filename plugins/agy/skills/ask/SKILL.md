@@ -1,6 +1,6 @@
 ---
-description: Ask Google's Antigravity CLI (agy) a one-shot question and return its answer verbatim. Use when the user wants agy's / Gemini's / another model's answer or a second opinion, e.g. "ask agy …", "what does Gemini think about …". Accepts --model (flash, argon, opus, sonnet, gpt-oss, each with -low/-medium/-high) and --effort.
-argument-hint: "[--model <alias>] [--effort low|medium|high] [--resume <conversation>] <question>"
+description: Ask Google's Antigravity CLI (agy) a one-shot question and return its answer verbatim. Use when the user wants agy's / Gemini's / another model's answer or a second opinion, e.g. "ask agy …", "what does Gemini think about …". Accepts --model (neon, carbon, helium, hydrogen, opus, sonnet, each with -low/-medium/-high; neon, helium and hydrogen also -xhigh) and --effort.
+argument-hint: "[--model <alias>] [--effort low|medium|high|xhigh] [--resume <conversation>] <question>"
 allowed-tools:
   - Bash(agy-run *)
   - Bash(bash ${CLAUDE_PLUGIN_ROOT}/scripts/agy-run.sh *)

@@ -28,5 +28,5 @@ Run `agy-run check` with the Bash tool (if `agy-run` is not found, run
   counts are read from agy's log instead of its JSON output; installing
   python3 or node restores them.
 - Show every entry of `warnings`.
-- All good: one short status line, e.g. "agy 1.4.2 ready at <path>:
-  13 models, default <default_model>". Then mention `/agy:help`.
+- All good: one short status line, e.g. "agy 1.5.3 ready at <path>:
+  23 models, default <default_model>". Then mention `/agy:help`.

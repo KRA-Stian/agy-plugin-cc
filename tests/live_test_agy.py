@@ -4,7 +4,7 @@
 
 The model matrix runs every alias in parallel and checks, from agy's own log,
 that each one reached the intended model and thinking level. Everything else
-uses Gemini 3.8 Flash (Low) to keep the cost down.
+uses Gemini Helium (Low) to keep the cost down.
 """
 
 import json
@@ -18,17 +18,28 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "plugins" / "agy" / "scripts" / "agy-run.sh"
-CHEAP = "flash-low"
+CHEAP = "helium-low"
 
 MATRIX = {
-    "flash": "Gemini 3.8 Flash (High)",
-    "flash-low": "Gemini 3.8 Flash (Low)",
-    "flash-medium": "Gemini 3.8 Flash (Medium)",
-    "flash-high": "Gemini 3.8 Flash (High)",
-    "argon": "Gemini 4 Argon (Medium)",
-    "argon-low": "Gemini 4 Argon (Low)",
-    "argon-medium": "Gemini 4 Argon (Medium)",
-    "argon-high": "Gemini 4 Argon (High)",
+    "neon": "Gemini Neon (Medium)",
+    "neon-low": "Gemini Neon (Low)",
+    "neon-medium": "Gemini Neon (Medium)",
+    "neon-high": "Gemini Neon (High)",
+    "neon-xhigh": "Gemini Neon (XHigh)",
+    "carbon": "Gemini Carbon (Medium)",
+    "carbon-low": "Gemini Carbon (Low)",
+    "carbon-medium": "Gemini Carbon (Medium)",
+    "carbon-high": "Gemini Carbon (High)",
+    "helium": "Gemini Helium (High)",
+    "helium-low": "Gemini Helium (Low)",
+    "helium-medium": "Gemini Helium (Medium)",
+    "helium-high": "Gemini Helium (High)",
+    "helium-xhigh": "Gemini Helium (XHigh)",
+    "hydrogen": "Gemini Hydrogen (Medium)",
+    "hydrogen-low": "Gemini Hydrogen (Low)",
+    "hydrogen-medium": "Gemini Hydrogen (Medium)",
+    "hydrogen-high": "Gemini Hydrogen (High)",
+    "hydrogen-xhigh": "Gemini Hydrogen (XHigh)",
     "opus": "Claude Opus 5.5 (Medium)",
     "opus-low": "Claude Opus 5.5 (Low)",
     "opus-medium": "Claude Opus 5.5 (Medium)",
@@ -37,7 +48,8 @@ MATRIX = {
     "sonnet-low": "Claude Sonnet 5.5 (Low)",
     "sonnet-medium": "Claude Sonnet 5.5 (Medium)",
     "sonnet-high": "Claude Sonnet 5.5 (High)",
-    "gpt-oss": "GPT-OSS 120B (Medium)",
+    "gemini-pro-orchestrator": "Orchestrator (Carbon)",
+    "gemini-pro-orchestrator-neon": "Orchestrator (Neon)",
 }
 
 
@@ -105,7 +117,7 @@ class Live(unittest.TestCase):
     def test_effort_flag(self):
         for args, label in (
             (("--model", "sonnet", "--effort", "low"), "Claude Sonnet 5.5 (Low)"),
-            (("--model", "flash", "--thinking", "medium"), "Gemini 3.8 Flash (Medium)"),
+            (("--model", "helium", "--thinking", "xhigh"), "Gemini Helium (XHigh)"),
             (("--model", "Claude Opus 5.5 (Low)"), "Claude Opus 5.5 (Low)"),
         ):
             with self.subTest(args=args):

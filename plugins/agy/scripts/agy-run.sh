@@ -12,7 +12,7 @@
 
 set -u -o pipefail
 
-AGY_PLUGIN_VERSION="1.0.0"
+AGY_PLUGIN_VERSION="1.1.0"
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 AGY_HOME="${AGY_HOME:-$HOME/.gemini/antigravity-cli}"
 STATE_DIR="${AGY_PLUGIN_HOME:-${XDG_STATE_HOME:-$HOME/.local/state}/agy-plugin}"
@@ -41,7 +41,6 @@ die() { local code="$1"; shift; printf 'error: %s\n' "$*" >&2; exit "$code"; }
 usage_error() { die "$EX_USAGE" "$@"; }
 lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 now() { date +%s; }
-cap() { printf '%s%s' "$(printf '%s' "${1:0:1}" | tr '[:lower:]' '[:upper:]')" "${1:1}"; }
 byte_len() { printf '%s' "$1" | wc -c | tr -d ' '; }
 one_line() { printf '%s' "$1" | tr '\n\r\t' '   '; }
 fmt_secs() { awk -v s="$1" 'BEGIN { printf "%.1f", s + 0 }'; }
@@ -124,40 +123,35 @@ default_model() {
 }
 
 # ----------------------------------------------------------------- models ---
-# The lineup agy offers today. Each family has Low / Medium / High thinking
-# levels (GPT-OSS only Medium); a bare alias means the family's default level.
+# The lineup agy offers today. A bare alias means the family's default level.
+# flash and argon are only offered to Gemini Enterprise accounts any more;
+# family_replacement names what everyone else should use.
 
-family_display() {
-  case "$1" in
-    flash) echo "Gemini 3.8 Flash" ;;
-    argon) echo "Gemini 4 Argon" ;;
-    opus) echo "Claude Opus 5.5" ;;
-    sonnet) echo "Claude Sonnet 5.5" ;;
-    gpt-oss) echo "GPT-OSS 120B" ;;
-  esac
-}
-
-# Base model ids; agy combines these with --effort for levels outside the table.
+# Base model ids. agy gets "<base id>-<level>": ids are what its docs promise,
+# while display names change ("Gemini 4 Neon" became "Gemini Neon").
 family_base_id() {
   case "$1" in
-    flash) echo "gemini-3.8-flash" ;;
-    argon) echo "gemini-4-argon" ;;
+    neon) echo "gemini-4-neon" ;;
+    carbon) echo "gemini-4-carbon" ;;
+    helium) echo "gemini-helium" ;;
+    hydrogen) echo "gemini-4-hydrogen" ;;
     opus) echo "claude-opus-5-5" ;;
     sonnet) echo "claude-sonnet-5-5" ;;
-    gpt-oss) echo "gpt-oss-120b" ;;
+    flash) echo "gemini-3.8-flash" ;;
+    argon) echo "gemini-4-argon" ;;
   esac
 }
 
 family_levels() {
   case "$1" in
-    gpt-oss) echo "medium" ;;
+    neon | helium | hydrogen) echo "low medium high xhigh" ;;
     *) echo "low medium high" ;;
   esac
 }
 
 family_default_level() {
   case "$1" in
-    flash) echo high ;;
+    helium | flash) echo high ;;
     *) echo medium ;;
   esac
 }
@@ -166,11 +160,21 @@ family_default_level() {
 # a newer model when a built-in alias stops being offered.
 family_pattern() {
   case "$1" in
-    flash) echo '^Gemini [0-9.]+ Flash [(]' ;;
-    argon) echo '^Gemini [0-9.]+ Argon [(]' ;;
+    neon) echo '^Gemini ([0-9.]+ )?Neon [(]' ;;
+    carbon) echo '^Gemini ([0-9.]+ )?Carbon [(]' ;;
+    helium) echo '^Gemini ([0-9.]+ )?Helium [(]' ;;
+    hydrogen) echo '^Gemini ([0-9.]+ )?Hydrogen [(]' ;;
     opus) echo '^Claude Opus [0-9.]+ [(]' ;;
     sonnet) echo '^Claude Sonnet [0-9.]+ [(]' ;;
-    gpt-oss) echo '^GPT-OSS ' ;;
+    flash) echo '^Gemini ([0-9.]+ )?Flash [(]' ;;
+    argon) echo '^Gemini ([0-9.]+ )?Argon [(]' ;;
+  esac
+}
+
+family_replacement() {
+  case "$1" in
+    flash) echo "helium (Gemini Helium) or hydrogen (Gemini Hydrogen)" ;;
+    argon) echo "neon (Gemini Neon) or carbon (Gemini Carbon)" ;;
   esac
 }
 
@@ -179,14 +183,14 @@ norm_level() {
     low) echo low ;;
     med | medium) echo medium ;;
     high) echo high ;;
-    xhigh) echo xhigh ;;
+    xhigh | extra) echo xhigh ;; # the Antigravity app labels it "Extra"
     max) echo max ;;
     *) return 1 ;;
   esac
 }
 
 # parse_model <name>: recognise aliases ("opus-high"), display names
-# ("Claude Opus 5.5 (High)") and model ids ("claude-opus-5-5-high").
+# ("Gemini Neon (High)") and model ids ("gemini-4-neon-high").
 # Sets M_FAMILY and M_LEVEL (level may be empty); returns 1 for other names.
 parse_model() {
   M_FAMILY=""
@@ -196,11 +200,14 @@ parse_model() {
   case "$lc" in
     *" ("*")")
       case "${lc% (*}" in
-        "gemini 3.8 flash") M_FAMILY=flash ;;
-        "gemini 4 argon") M_FAMILY=argon ;;
+        "gemini neon" | "gemini 4 neon") M_FAMILY=neon ;;
+        "gemini carbon" | "gemini 4 carbon") M_FAMILY=carbon ;;
+        "gemini helium") M_FAMILY=helium ;;
+        "gemini hydrogen" | "gemini 4 hydrogen") M_FAMILY=hydrogen ;;
         "claude opus 5.5") M_FAMILY=opus ;;
         "claude sonnet 5.5") M_FAMILY=sonnet ;;
-        "gpt-oss 120b") M_FAMILY=gpt-oss ;;
+        "gemini 3.8 flash") M_FAMILY=flash ;;
+        "gemini argon" | "gemini 4 argon") M_FAMILY=argon ;;
         *) return 1 ;;
       esac
       lvl="${lc##* (}"
@@ -209,16 +216,19 @@ parse_model() {
   esac
   name="$lc"
   case "$lc" in
-    *-low | *-med | *-medium | *-high | *-xhigh | *-max)
+    *-low | *-med | *-medium | *-high | *-xhigh | *-extra | *-max)
       lvl="${lc##*-}"
       name="${lc%-*}" ;;
   esac
   case "$name" in
-    flash | gemini-flash | gemini-3.8-flash) M_FAMILY=flash ;;
-    argon | gemini-argon | gemini-4-argon) M_FAMILY=argon ;;
+    neon | gemini-neon | gemini-4-neon) M_FAMILY=neon ;;
+    carbon | gemini-carbon | gemini-4-carbon) M_FAMILY=carbon ;;
+    helium | gemini-helium) M_FAMILY=helium ;;
+    hydrogen | gemini-hydrogen | gemini-4-hydrogen) M_FAMILY=hydrogen ;;
     opus | claude-opus | claude-opus-5-5 | claude-opus-5.5) M_FAMILY=opus ;;
     sonnet | claude-sonnet | claude-sonnet-5-5 | claude-sonnet-5.5) M_FAMILY=sonnet ;;
-    gpt-oss | gpt-oss-120b) M_FAMILY=gpt-oss ;;
+    flash | gemini-flash | gemini-3.8-flash) M_FAMILY=flash ;;
+    argon | gemini-argon | gemini-4-argon) M_FAMILY=argon ;;
     *) return 1 ;;
   esac
   [ -n "$lvl" ] && M_LEVEL="$(norm_level "$lvl")"
@@ -248,8 +258,11 @@ resolve_model() {
     return 0
   fi
   case "$(lower "$in")" in
+    gemini-pro-orchestrator*) ;; # real model ids, passed through below
     pro | pro-* | gemini-pro | gemini-pro-*)
-      model_error "'$in': Gemini 3.1 Pro is no longer in agy's lineup. Use argon (Gemini 4 Argon), e.g. --model argon-high." ;;
+      model_error "'$in': there is no pro alias any more. Use neon (Gemini Neon) or carbon (Gemini Carbon), e.g. --model neon-high." ;;
+    gpt-oss | gpt-oss-*)
+      model_error "'$in': agy no longer offers GPT-OSS. Use helium (Gemini Helium) or sonnet (Claude Sonnet 5.5), e.g. --model helium." ;;
   esac
   if ! parse_model "$in"; then
     # Not in the table: let agy validate it, so new models work right away.
@@ -268,7 +281,7 @@ resolve_model() {
   R_FAMILY="$M_FAMILY"
   R_LEVEL="$lvl"
   case " $(family_levels "$M_FAMILY") " in
-    *" $lvl "*) R_MODEL="$(family_display "$M_FAMILY") ($(cap "$lvl"))" ;;
+    *" $lvl "*) R_MODEL="$(family_base_id "$M_FAMILY")-$lvl" ;;
     *)
       # A level the table doesn't list: hand agy the base id plus --effort and
       # let it decide whether the model offers that level.
@@ -279,31 +292,38 @@ resolve_model() {
 
 print_model_table() {
   cat <<'TABLE'
-Models (aliases are case-insensitive; thinking level = low | medium | high):
-  flash    flash-low   flash-medium   flash-high     Gemini 3.8 Flash    (flash = High)
-  argon    argon-low   argon-medium   argon-high     Gemini 4 Argon      (argon = Medium)
-  opus     opus-low    opus-medium    opus-high      Claude Opus 5.5     (opus = Medium)
-  sonnet   sonnet-low  sonnet-medium  sonnet-high    Claude Sonnet 5.5   (sonnet = Medium)
-  gpt-oss                                            GPT-OSS 120B        (Medium only)
+Models (aliases are case-insensitive; append -LEVEL, e.g. neon-high):
+  alias      model               levels                      bare alias
+  neon       Gemini Neon         low, medium, high, xhigh    neon = medium
+  carbon     Gemini Carbon       low, medium, high           carbon = medium
+  helium     Gemini Helium       low, medium, high, xhigh    helium = high
+  hydrogen   Gemini Hydrogen     low, medium, high, xhigh    hydrogen = medium
+  opus       Claude Opus 5.5     low, medium, high           opus = medium
+  sonnet     Claude Sonnet 5.5   low, medium, high           sonnet = medium
+  Gemini Enterprise accounts only:
+  argon      Gemini 4 Argon      low, medium, high           argon = medium
+  flash      Gemini 3.8 Flash    low, medium, high           flash = high
 
   --effort LEVEL (alias --thinking) picks the level for a bare alias:
-  "--model opus --effort high" is the same as "--model opus-high".
-  Also accepted: display names ("Claude Opus 5.5 (High)"), model ids
-  ("claude-opus-5-5-high"), claude-opus / claude-sonnet / gpt-oss-120b and
-  -med for -medium. Any other name goes to agy unchanged, so models added to
-  agy later work before this table is updated (see `agy models`).
+  "--model neon --effort high" is the same as "--model neon-high".
+  Also accepted: display names ("Gemini Neon (High)"), model ids
+  ("gemini-4-neon-high"), claude-opus / claude-sonnet, -med for -medium and
+  -extra for -xhigh. Any other name goes to agy unchanged, such as
+  gemini-pro-orchestrator and gemini-pro-orchestrator-neon (one model plans,
+  a faster one executes; no --effort) or models added to agy later (see
+  `agy models`).
   Without --model, agy uses the default model picked in its TUI.
 TABLE
 }
 
-# find_successor <family> <level>: newest model of that family and level that
+# find_successor <family> <level>: id of the newest model of that family and level that
 # `agy models` lists (used when a built-in alias is no longer offered).
 find_successor() {
   local fam="$1" lvl="$2" pat out
   pat="$(family_pattern "$fam")"
   out="$(run_with_timeout 30 "$AGY" models </dev/null 2>/dev/null)" || return 1
-  printf '%s\n' "$out" | awk -F '\t' -v pat="$pat" -v lvl="($(cap "$lvl"))" '
-    NF >= 2 && $2 ~ pat && index($2, lvl) == length($2) - length(lvl) + 1 {
+  printf '%s\n' "$out" | awk -F '\t' -v pat="$pat" -v lvl="($lvl)" '
+    NF >= 2 && $2 ~ pat && index(tolower($2), lvl) == length($2) - length(lvl) + 1 {
       key = ""
       n = split($2, words, " ")
       for (i = 1; i <= n; i++) if (words[i] ~ /^[0-9]+(\.[0-9]+)*$/) {
@@ -311,7 +331,7 @@ find_successor() {
         for (j = 1; j <= 4; j++) key = key sprintf("%06d", (j <= m ? parts[j] : 0))
         break
       }
-      print key "\t" $2
+      print key "\t" $1
     }' | sort -r | head -n 1 | cut -f 2-
 }
 
@@ -322,25 +342,27 @@ meta_get() { sed -n "s/^$2=//p" "$1/meta" 2>/dev/null | tail -n 1; }
 
 job_done() { [ -f "$1/exit_code" ]; }
 
-job_alive() {
-  local pid
-  pid="$(cat "$1/pid" 2>/dev/null)"
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
-}
-
 job_state() {
-  local created
+  local created pid
   if job_done "$1"; then
     meta_get "$1" state
-  elif job_alive "$1"; then
-    echo running
-  elif [ -f "$1/pid" ]; then
-    echo lost
-  else
+    return
+  fi
+  # Read the pid once: the runner may write it while we are looking.
+  pid="$(cat "$1/pid" 2>/dev/null)"
+  if [ -z "$pid" ]; then
     # The runner writes its pid as it starts; give it a moment.
     created="$(meta_get "$1" created)"
-    if [ $(($(now) - ${created:-0})) -lt 15 ]; then echo starting; else echo lost; fi
+    if [ $(($(now) - ${created:-0})) -lt 15 ]; then
+      echo starting
+      return
+    fi
+  elif kill -0 "$pid" 2>/dev/null; then
+    echo running
+    return
   fi
+  # No live runner: it may have finished since the first check.
+  if job_done "$1"; then meta_get "$1" state; else echo lost; fi
 }
 
 # job_ids: every job id, oldest first (ids start with a timestamp).
@@ -365,12 +387,21 @@ prune_jobs() {
 }
 
 create_job() {
-  local kind="$1" base id n=0
+  local kind="$1" base id seq d n=0
   mkdir -p "$JOBS_DIR" || die "$EX_FAIL" "cannot create $JOBS_DIR"
   prune_jobs "$RETENTION_DAYS"
   base="$(date +%Y%m%d-%H%M%S)"
   while :; do
-    id="$base-$(printf '%04x' $((RANDOM % 65536)))"
+    # Ids sort by age, so within one second each suffix must be above the ones
+    # already there. RANDOM stops at 7fff, which leaves room to count up.
+    seq=""
+    for d in "$JOBS_DIR/$base"-*/; do
+      [ -d "$d" ] || continue
+      d="${d%/}"
+      seq=$((16#${d##*-}))
+    done
+    if [ -n "$seq" ]; then seq=$((seq + 1 + RANDOM % 64)); else seq="$RANDOM"; fi
+    id="$base-$(printf '%04x' "$seq")"
     mkdir "$JOBS_DIR/$id" 2>/dev/null && break
     n=$((n + 1))
     [ "$n" -lt 50 ] || die "$EX_FAIL" "cannot allocate a job id in $JOBS_DIR"
@@ -788,6 +819,10 @@ cmd__job_run() {
       fi
       if model_unknown "$tag" || grep -qi 'invalid model selection' "$JD/$tag.err" 2>/dev/null; then
         echo
+        succ="$(family_replacement "$fam")"
+        if [ -n "$succ" ] && model_unknown "$tag"; then
+          echo "$fam is only offered to Gemini Enterprise accounts now. Use $succ instead."
+        fi
         echo "Run \`$RUN_CMD models\` for the aliases this plugin knows and the models your agy account offers."
       fi
     } >"$JD/error.txt"
@@ -1350,9 +1385,11 @@ cmd_status() {
 }
 
 cmd_result() {
+  local state
   resolve_job "${1:-last}"
+  state="$(job_state "$JD")" # before job_done: the job may finish meanwhile
   if ! job_done "$JD"; then
-    if [ "$(job_state "$JD")" = lost ]; then
+    if [ "$state" = lost ]; then
       die "$EX_FAIL" "agy job $JOB_ID stopped without recording a result (runner log: $JD/runner.log)"
     fi
     still_running_message "$JOB_ID" ""
@@ -1498,7 +1535,7 @@ elsewhere run: bash <plugin>/scripts/agy-run.sh)
 
 Options for ask / task / start / research / review / image
   -m, --model NAME        alias, display name or model id (table below)
-  -e, --effort LEVEL      thinking level: low | medium | high (also --thinking)
+  -e, --effort LEVEL      low | medium | high | xhigh (also --thinking)
   --resume ID             continue an earlier agy conversation (follow-ups)
   -C, --cd DIR            run agy in DIR (its workspace); default: current dir
   --add-dir DIR           give agy access to another directory (repeatable)
