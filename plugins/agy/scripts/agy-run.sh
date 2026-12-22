@@ -387,12 +387,21 @@ prune_jobs() {
 }
 
 create_job() {
-  local kind="$1" base id n=0
+  local kind="$1" base id seq d n=0
   mkdir -p "$JOBS_DIR" || die "$EX_FAIL" "cannot create $JOBS_DIR"
   prune_jobs "$RETENTION_DAYS"
   base="$(date +%Y%m%d-%H%M%S)"
   while :; do
-    id="$base-$(printf '%04x' $((RANDOM % 65536)))"
+    # Ids sort by age, so within one second each suffix must be above the ones
+    # already there. RANDOM stops at 7fff, which leaves room to count up.
+    seq=""
+    for d in "$JOBS_DIR/$base"-*/; do
+      [ -d "$d" ] || continue
+      d="${d%/}"
+      seq=$((16#${d##*-}))
+    done
+    if [ -n "$seq" ]; then seq=$((seq + 1 + RANDOM % 64)); else seq="$RANDOM"; fi
+    id="$base-$(printf '%04x' "$seq")"
     mkdir "$JOBS_DIR/$id" 2>/dev/null && break
     n=$((n + 1))
     [ "$n" -lt 50 ] || die "$EX_FAIL" "cannot allocate a job id in $JOBS_DIR"

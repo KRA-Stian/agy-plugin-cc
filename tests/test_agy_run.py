@@ -783,12 +783,15 @@ class Jobs(Base):
         self.assertEqual(w.returncode, 0, w.stderr)
         self.assertTrue(w.stdout.startswith("FAKE-OK"))
 
+    NO_SUCH_PID = 999999999  # above every system's pid limit, so never a real process
+
     def test_pid_file_still_being_written_is_not_a_lost_job(self):
         jd = self.state / "jobs" / "20260101-000000-abcd"
         jd.mkdir(parents=True)
         (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
         (jd / "pid").write_text("")  # created by the runner, pid not written yet
         self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "starting")
+        (jd / "exit_code").write_text("1\n")  # nothing for tearDown to cancel
 
     def test_pid_written_during_the_state_check_is_not_a_lost_job(self):
         jd = self.state / "jobs" / "20260101-000000-abcd"
@@ -805,6 +808,7 @@ class Jobs(Base):
                 p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT), str(jd)], env={"PID_DIR": str(jd)})
                 self.assertEqual(p.stdout.strip(), "starting", p.stderr)
                 self.assertTrue((jd / "pid").read_text().strip())  # the write did happen
+        (jd / "exit_code").write_text("1\n")  # nothing for tearDown to cancel
 
     def test_job_finishing_during_the_state_check_is_not_a_lost_job(self):
         jd = self.state / "jobs" / "20260101-000000-abcd"
@@ -823,7 +827,7 @@ class Jobs(Base):
                 shutil.rmtree(jd, ignore_errors=True)
                 jd.mkdir(parents=True)
                 (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
-                (jd / "pid").write_text("12345\n")
+                (jd / "pid").write_text(f"{self.NO_SUCH_PID}\n")
                 (jd / "result.txt").write_text("the answer\n")
                 p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT), func, arg], env={"JOB": str(jd)})
                 self.assertEqual(p.returncode, 0, p.stderr)
@@ -833,13 +837,12 @@ class Jobs(Base):
         jd = self.state / "jobs" / "20260101-000000-abcd"
         jd.mkdir(parents=True)
         (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
-        gone = subprocess.Popen(["true"])
-        gone.wait()
-        (jd / "pid").write_text(f"{gone.pid}\n")
+        (jd / "pid").write_text(f"{self.NO_SUCH_PID}\n")
         self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "lost")
         p = self.run_agy("result", jd.name)
         self.assertEqual(p.returncode, 1)
         self.assertIn("without recording a result", p.stderr)
+        (jd / "exit_code").write_text("1\n")  # nothing for tearDown to cancel
 
     def check_cancel(self, detach):
         env = {"FAKE_AGY_SCENARIO": "slow", "FAKE_AGY_SLEEP": "30", "AGY_DETACH": detach}
@@ -885,6 +888,25 @@ class Jobs(Base):
         self.assertEqual(self.run_agy("result", "nope-nope").returncode, 1)
         self.assertEqual(self.run_agy("result", "../x").returncode, 64)
         self.assertEqual(json.loads(self.run_agy("status", "last", "--json").stdout)["id"], b)
+
+    # Sourced with a clock that stands still, so every job lands in one second.
+    SAME_SECOND = 'source "$1"; date() { case "$1" in +%s) command date +%s ;; *) echo 20260101-000000 ;; esac; }; '
+
+    def test_ids_from_the_same_second_keep_their_order(self):
+        code = self.SAME_SECOND + 'for i in 1 2 3 4 5 6 7 8 9 10; do create_job ask; echo 0 >"$JD/exit_code"; echo "$JOB_ID $(latest_job)"; done'
+        p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT)])
+        self.assertEqual(p.returncode, 0, p.stderr)
+        pairs = [line.split() for line in p.stdout.splitlines()]
+        self.assertEqual(len(pairs), 10)
+        for new, last in pairs:
+            self.assertRegex(new, r"^20260101-000000-[0-9a-f]{4}$")
+            self.assertEqual(last, new)  # "last" is always the job just created
+
+    def test_ids_created_at_the_same_time_are_unique(self):
+        code = self.SAME_SECOND + 'for i in 1 2 3 4 5 6 7 8 9 10; do (create_job ask; echo 0 >"$JD/exit_code"; echo "$JOB_ID") & done; wait'
+        p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT)])
+        self.assertEqual(p.stderr, "")
+        self.assertEqual(len(set(p.stdout.split())), 10)
 
     def test_prune(self):
         job = self.job_id(self.run_agy("start", "x").stdout)

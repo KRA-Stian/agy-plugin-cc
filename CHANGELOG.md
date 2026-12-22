@@ -28,6 +28,7 @@ The Gemini lineup of agy 1.5
   `pro` alias.
 - The fallback for stale aliases finds "(XHigh)" models and display names
   without a version number.
+- `last` could pick the wrong job when two were started in the same second.
 - A job that was just starting or just finishing could be reported as stopped
   without a result.
 
