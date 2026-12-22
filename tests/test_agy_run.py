@@ -790,6 +790,22 @@ class Jobs(Base):
         (jd / "pid").write_text("")  # created by the runner, pid not written yet
         self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "starting")
 
+    def test_pid_written_during_the_state_check_is_not_a_lost_job(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        jd.mkdir(parents=True)
+        (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+        # Sourced with a `cat` that lets the runner write its (live) pid right
+        # after job_state has read the file.
+        code = 'source "$1"; cat() { command cat "$@"; echo $$ >"$PID_DIR/pid"; }; job_state "$2"'
+        for before in (None, ""):  # file missing, file still empty
+            with self.subTest(before=before):
+                (jd / "pid").unlink(missing_ok=True)
+                if before is not None:
+                    (jd / "pid").write_text(before)
+                p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT), str(jd)], env={"PID_DIR": str(jd)})
+                self.assertEqual(p.stdout.strip(), "starting", p.stderr)
+                self.assertTrue((jd / "pid").read_text().strip())  # the write did happen
+
     def check_cancel(self, detach):
         env = {"FAKE_AGY_SCENARIO": "slow", "FAKE_AGY_SLEEP": "30", "AGY_DETACH": detach}
         p = self.run_agy("start", "x", env=env)

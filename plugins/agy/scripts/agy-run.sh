@@ -342,24 +342,22 @@ meta_get() { sed -n "s/^$2=//p" "$1/meta" 2>/dev/null | tail -n 1; }
 
 job_done() { [ -f "$1/exit_code" ]; }
 
-job_alive() {
-  local pid
-  pid="$(cat "$1/pid" 2>/dev/null)"
-  [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
-}
-
 job_state() {
-  local created
+  local created pid
   if job_done "$1"; then
     meta_get "$1" state
-  elif job_alive "$1"; then
-    echo running
-  elif [ -s "$1/pid" ]; then
-    echo lost
-  else
+    return
+  fi
+  # Read the pid once: the runner may write it while we are looking.
+  pid="$(cat "$1/pid" 2>/dev/null)"
+  if [ -z "$pid" ]; then
     # The runner writes its pid as it starts; give it a moment.
     created="$(meta_get "$1" created)"
     if [ $(($(now) - ${created:-0})) -lt 15 ]; then echo starting; else echo lost; fi
+  elif kill -0 "$pid" 2>/dev/null; then
+    echo running
+  else
+    echo lost
   fi
 }
 
