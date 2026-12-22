@@ -353,12 +353,16 @@ job_state() {
   if [ -z "$pid" ]; then
     # The runner writes its pid as it starts; give it a moment.
     created="$(meta_get "$1" created)"
-    if [ $(($(now) - ${created:-0})) -lt 15 ]; then echo starting; else echo lost; fi
+    if [ $(($(now) - ${created:-0})) -lt 15 ]; then
+      echo starting
+      return
+    fi
   elif kill -0 "$pid" 2>/dev/null; then
     echo running
-  else
-    echo lost
+    return
   fi
+  # No live runner: it may have finished since the first check.
+  if job_done "$1"; then meta_get "$1" state; else echo lost; fi
 }
 
 # job_ids: every job id, oldest first (ids start with a timestamp).
@@ -1372,9 +1376,11 @@ cmd_status() {
 }
 
 cmd_result() {
+  local state
   resolve_job "${1:-last}"
+  state="$(job_state "$JD")" # before job_done: the job may finish meanwhile
   if ! job_done "$JD"; then
-    if [ "$(job_state "$JD")" = lost ]; then
+    if [ "$state" = lost ]; then
       die "$EX_FAIL" "agy job $JOB_ID stopped without recording a result (runner log: $JD/runner.log)"
     fi
     still_running_message "$JOB_ID" ""

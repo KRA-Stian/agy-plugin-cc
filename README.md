@@ -121,7 +121,7 @@ Which models you can use depends on your
 ## Development
 
 ```bash
-python3 -m unittest discover -s tests                   # offline, fake agy (83 tests)
+python3 -m unittest discover -s tests                   # offline, fake agy (85 tests)
 AGY_LIVE=1 python3 -m unittest tests/live_test_agy.py   # real agy: every model, task, review, image…
 AGY_E2E=1 python3 -m unittest tests/e2e_test_claude.py  # Claude Code end to end
 claude --plugin-dir plugins/agy                         # try local changes

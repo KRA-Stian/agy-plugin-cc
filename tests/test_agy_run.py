@@ -806,6 +806,41 @@ class Jobs(Base):
                 self.assertEqual(p.stdout.strip(), "starting", p.stderr)
                 self.assertTrue((jd / "pid").read_text().strip())  # the write did happen
 
+    def test_job_finishing_during_the_state_check_is_not_a_lost_job(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        # Sourced with a `kill` that finds the runner gone because it has just
+        # recorded its result and exited.
+        code = (
+            'source "$1"; kill() { echo state=done >>"$JOB/meta"; echo 0 >"$JOB/exit_code"; return 1; }; '
+            '"$2" "$3"'
+        )
+        for func, arg, expected in (
+            ("job_state", str(jd), "done"),
+            ("cmd_result", jd.name, "the answer"),
+            ("cmd_status", jd.name, "State:        done (exit 0)"),
+        ):
+            with self.subTest(func=func):
+                shutil.rmtree(jd, ignore_errors=True)
+                jd.mkdir(parents=True)
+                (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+                (jd / "pid").write_text("12345\n")
+                (jd / "result.txt").write_text("the answer\n")
+                p = self.run_agy(cmd=[BASH, "-c", code, "test", str(SCRIPT), func, arg], env={"JOB": str(jd)})
+                self.assertEqual(p.returncode, 0, p.stderr)
+                self.assertIn(expected, p.stdout.splitlines())
+
+    def test_dead_runner_without_a_result_is_lost(self):
+        jd = self.state / "jobs" / "20260101-000000-abcd"
+        jd.mkdir(parents=True)
+        (jd / "meta").write_text(f"id={jd.name}\nkind=ask\ncreated={int(time.time())}\n")
+        gone = subprocess.Popen(["true"])
+        gone.wait()
+        (jd / "pid").write_text(f"{gone.pid}\n")
+        self.assertEqual(json.loads(self.run_agy("status", jd.name, "--json").stdout)["state"], "lost")
+        p = self.run_agy("result", jd.name)
+        self.assertEqual(p.returncode, 1)
+        self.assertIn("without recording a result", p.stderr)
+
     def check_cancel(self, detach):
         env = {"FAKE_AGY_SCENARIO": "slow", "FAKE_AGY_SLEEP": "30", "AGY_DETACH": detach}
         p = self.run_agy("start", "x", env=env)
